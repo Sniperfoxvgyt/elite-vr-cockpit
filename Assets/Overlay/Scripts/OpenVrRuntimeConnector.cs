@@ -61,15 +61,44 @@ namespace EVRC.Core.Overlay
 
         void OnQuit(VREvent_t ev)
         {
-            enabled = false;
-            openVrState.running = false;
+            // Port change: don't kill the app when SteamVR shuts down (headset
+            // idle/removed). Shut the overlay down and retry once vrserver is
+            // back (e.g. headset put on again and Link/VD relaunches SteamVR).
+            Debug.Log("OpenVR Quit event received; shutting down overlay, will retry when runtime returns");
+            try { OpenVR.System?.AcknowledgeQuit_Exiting(); } catch { }
+            Shutdown();
+            if (!_retrying)
+            {
+                _retrying = true;
+                StartCoroutine(RetryConnect());
+            }
+        }
 
-            Debug.Log("OpenVR Quit event received, quitting");
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-		    Application.Quit();
-#endif
+        private bool _retrying;
+
+        private IEnumerator RetryConnect()
+        {
+            while (true)
+            {
+                yield return new WaitForSeconds(10f);
+                // Only reconnect when SteamVR is actually running again; never
+                // relaunch SteamVR against the user's intent.
+                if (System.Diagnostics.Process.GetProcessesByName("vrserver").Length == 0)
+                    continue;
+                if (OpenVR.System != null)
+                {
+                    _retrying = false;
+                    yield break;
+                }
+                Debug.Log("Attempting OpenVR reconnect...");
+                yield return ConnectToVRRuntime(() => openVrState.gameEvent.Raise(true));
+                if (OpenVR.System != null)
+                {
+                    openVrState.running = true;
+                    _retrying = false;
+                    yield break;
+                }
+            }
         }
 
         private void Init()

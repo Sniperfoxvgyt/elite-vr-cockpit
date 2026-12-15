@@ -249,11 +249,10 @@ namespace Valve.VR
 
         protected void OnQuit(VREvent_t vrEvent)
         {
-#if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-		    Application.Quit();
-#endif
+            // Port change: survive SteamVR runtime shutdowns (headset idle or
+            // removed). OpenVrRuntimeConnector shuts down and reconnects when
+            // the runtime returns, instead of killing the whole application.
+            Debug.Log("SteamVR quit event received; staying alive for reconnect");
         }
     }
 }

@@ -22,7 +22,7 @@ namespace EVRC.Core
             // MenuModeState.MenuModeStateChanged.Remove(OnMenuModeStateChanged);
         }
 
-        private void OnMenuModeStateChanged(bool menuMode)
+        public void OnMenuModeStateChanged(bool menuMode)
         {
             // Switch tab when mode changes
             Toggle tab = null;
